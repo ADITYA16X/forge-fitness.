@@ -1,0 +1,5 @@
+Food classifier: AlexKoff88/mobilenet_v2_food101 (Apache 2.0, model-license.txt), converted from trained PyTorch weights to ONNX.
+https://huggingface.co/AlexKoff88/mobilenet_v2_food101
+ONNX Runtime Web 1.20.1 (ort-license.txt)
+Inter (inter-license.txt)
+Training photo via Unsplash https://images.unsplash.com/photo-1517963879433-6ad2b056d712
