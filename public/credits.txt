@@ -3,3 +3,6 @@ https://huggingface.co/AlexKoff88/mobilenet_v2_food101
 ONNX Runtime Web 1.20.1 (ort-license.txt)
 Inter (inter-license.txt)
 Training photo via Unsplash https://images.unsplash.com/photo-1517963879433-6ad2b056d712
+U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, SR Legacy 2018. https://fdc.nal.usda.gov/ (CC0). Per 100g macros and selected portion weights.
+MediaPipe Pose Landmarker Lite, Google, Apache 2.0. https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
+CLIP ViT-B/32, OpenAI (MIT), quantized ONNX by Xenova. https://huggingface.co/Xenova/clip-vit-base-patch32

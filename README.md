@@ -1,6 +1,6 @@
 # FORGE Fitness by Aditya
 
-Responsive workout, nutrition and habit tracker with on-device food recognition and optional cloud profiles. The bundled model runs in the browser and provides candidate dishes. Check the match and portion before logging.
+Responsive workout, nutrition and habit tracker with on-device food recognition and optional cloud profiles. The visual model downloads on the first scan (about 85 MB) and runs in the browser and provides candidate dishes. Check the match and portion before logging.
 
 ## Run locally
 
@@ -22,3 +22,12 @@ Without cloud configuration, a device profile is saved in the current browser. O
 Cloud profiles start empty. Existing records at a different host and device profiles are separate. No personal records or account credentials are included in this repository.
 
 Third-party notices are in public/credits.txt and public/*license.txt.
+
+## Training and food tools
+
+- Live Coach runs MediaPipe Pose locally. Use a side view, start with straight limbs, and review the count before saving. Tracking depends on visibility. Cues are estimates.
+- Create plans, review training history by muscle group, log body measurements and track XP. Recovery bars measure time since a logged session.
+- Share a seven-day challenge link with friends. Supabase Realtime public channels must be enabled. Participants share a nickname and self-reported score with people holding the room link while the panel is open. Saved friends and score snapshots use existing profile storage.
+- Watch supports Bluetooth heart rate broadcasts and timed GPX/TCX file imports. The app only saves a summary when confirmed.
+- Search local USDA SR Legacy entries or explicitly send a product search to Open Food Facts via the Vercel API. Source data from Open Food Facts is available under ODbL. Check the serving size and review the packaging.
+- The production build downloads a checksum-verified vision model. Use LOCAL_CLIP to specify a local copy. Run npm test for counting and food tests.
