@@ -20,4 +20,9 @@
 .preview{height:125px}
 .list button small{flex-shrink:0}
 .inside .wrap button{overflow-wrap:anywhere;max-width:100%}
-@media(max-width:700px){.studio{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.studio button{flex-direction:column;gap:6px;font-size:.75rem;padding:10px 2px;white-space:normal}.studio button:first-child{grid-column:span 2;flex-direction:row}.studio button:last-child{color:#ffc271}.list button small{font-size:.76rem}.inside .line b{overflow-wrap:anywhere}}
+@media(max-width:700px){.studio{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.studio button{flex-direction:column;gap:6px;font-size:.75rem;padding:10px 2px;white-space:normal}.studio button:last-child{color:#ffc271}.list button small{font-size:.76rem}.inside .line b{overflow-wrap:anywhere}}
+.brief{background:linear-gradient(125deg,#422316,#211b19);border:1px solid #74442a;padding:16px;border-radius:15px}
+.brief h3{margin:7px 0}.conversation{max-height:32vh;overflow:auto;overflow-wrap:anywhere}
+.conversation b{display:block;color:#ff9860;text-align:right;margin:12px 0}.conversation p{white-space:pre-wrap;margin:5px 0;color:#f5f3ef;line-height:1.5}
+.toolbox .wrap button{font-size:.83rem;padding:8px}
+.inside a{color:#ff9f70}

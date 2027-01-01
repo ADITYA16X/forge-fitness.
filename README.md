@@ -29,5 +29,10 @@ Third-party notices are in public/credits.txt and public/*license.txt.
 - Create plans, review training history by muscle group, log body measurements and track XP. Recovery bars measure time since a logged session.
 - Share a seven-day challenge link with friends. Supabase Realtime public channels must be enabled. Participants share a nickname and self-reported score with people holding the room link while the panel is open. Saved friends and score snapshots use existing profile storage.
 - Watch supports Bluetooth heart rate broadcasts and timed GPX/TCX file imports. The app only saves a summary when confirmed.
-- Search local USDA SR Legacy entries or explicitly send a product search to Open Food Facts via the Vercel API. Source data from Open Food Facts is available under ODbL. Check the serving size and review the packaging.
+- Search curated dishes and USDA SR Legacy entries. Unmatched names of three or more characters and brand suggestions trigger an online name search through the Vercel API to Open Food Facts. Photos stay local unless you separately upload one to Google Lens. Source data from Open Food Facts is available under ODbL. Check the serving size and review the packaging.
 - The production build downloads a checksum-verified vision model. Use LOCAL_CLIP to specify a local copy. Run npm test for counting and food tests.
+
+## Meal discovery and AI coach
+- Indian recipe values are estimates per 100 g. Each serving button gives an editable starting weight. For chhole bhature the reference is https://coachhimanshu.com/calories/chole-bhature. Homemade recipes and restaurant portions vary.
+- public/discover.bin contains 512-dimensional normalized CLIP text vectors in the exact order of discover in app/india.js. Regenerate both together if changing the visual list. The scanner compares image features locally and can also ask an already installed browser vision model when no candidates match. Review every result.
+- AI coach uses the browser Prompt API when a compatible text model is already available. Otherwise a local nearest-example classifier selects a response based on logs and targets. Closing the panel discards the conversation. No hosted inference key is required.

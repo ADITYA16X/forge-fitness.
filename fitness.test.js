@@ -54,3 +54,30 @@ test('count separated grapes and label fallback on blank frame',()=>{
  assert.equal(estimate(food,plate(0,true)).g,49)
  assert.equal(estimate(food,inspect(new Uint8Array(224*224*4))).mode,'serving')
 })
+import {india,discover} from './app/india.js'
+import {guide,snapshot} from './app/guidance.js'
+import {rank} from './app/scan.js'
+test('Indian dishes, transliterations and serving sizes',()=>{
+ for(const query of ['chhole bhature','choley bhature','cholebhature','chana bhatura','chole bhatoore','छोले भटूरे']){
+ const item=search([],db,query)[0]
+ assert.equal(item.name,'Chhole Bhature')
+ assert.equal(item.v[0]*item.units[0][1]/100,875)
+ }
+ assert.equal(search([],db,'aloo paratha')[0].name,'Aloo paratha')
+ assert.equal(search([],db,'golgappe')[0].name,'Pani Puri')
+ assert.ok(india.every(x=>x.v.length===4&&x.v.every(Number.isFinite)&&x.units[0][1]>0))
+})
+test('extra image embeddings align with catalog and preserve brand lookup',()=>{
+ const a=new Float32Array(readFileSync('public/discover.bin').buffer)
+ assert.equal(a.length,discover.length*512)
+ for(const i of [0,india.length])assert.equal(rank(a.slice(i*512,i*512+512),a,discover)[0],discover[i])
+})
+test('coach respects logged quantities and training dates',()=>{
+ const d={items:[{v:[250,7,30,11],g:200}],4:250,5:7,6:5}
+ const s=snapshot({d,date:'2027-01-01',records:{'-2':{workout:{}},'-7':{workout:{}}},shift:(_,n)=>n,p:{goals:[2200,100],split:Array(7).fill('Legs')}})
+ assert.equal(s.trainingDays,1)
+ assert.match(guide('Protein left',s),/86 g/)
+ assert.match(guide('What should I train today?',s),/Legs/)
+ assert.match(guide('How many calories?',s),/500 of 2200/)
+ assert.match(guide('wrist pain training',s),/clinician/)
+})

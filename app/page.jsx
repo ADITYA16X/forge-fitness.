@@ -8,7 +8,7 @@ import Brands from './Brands'
 import Studio from './Studio'
 import './studio.css'
 import {estimate} from './portion'
-import {recognize} from './scan'
+import {recognize,identify} from './scan'
 const meals=['Breakfast','Lunch','Dinner','Snacks'],labels=['Calories','Protein','Carbs','Fat','Water','Sleep','Meditation'],units=['kcal','g','g','g','ml','h','min'],colors=['#ff702d','#61b5ff','#b193ff','#ffc052','#58b6ff','#ac91ff','#54d4b0']
 const nav=['Overview','Nutrition','Workout','Habits','Progress'],navIcons=[LayoutDashboard,Utensils,Dumbbell,ListChecks,ChartNoAxesCombined]
 const defaults={name:'Athlete',goals:[2400,150,285,73,3000,8,15],split:['Rest','Push','Pull','Legs','Push','Pull','Legs'],custom:[]}
@@ -28,22 +28,29 @@ const ref=useRef(0)
 const [image,setImage]=state(null),[diameter,resize]=state(26)
 const guess=food&&photo?estimate(food,image,diameter):null
 useEffect(()=>{fetch('/usda.json').then(r=>r.json()).then(J).catch(()=>J(null))},[])
-function choose(f){ref.current++;G(photo?estimate(f,image,diameter).g:'');F(f);U(false);if(photo)S('') }
+function choose(f){ref.current++;if(f.lookup){Q(f.name);S('Checking possible online matches. Confirm the label before logging.');return}G(photo?estimate(f,image,diameter).g:'');F(f);U(false);if(photo)S('') }
 
 useEffect(()=>()=>{if(photo)URL.revokeObjectURL(photo)},[photo])
+async function secondLook(file,id){
+ const name=await identify(file)
+ if(id!==ref.current)return
+ if(name){Q(name);S('Possible match · '+name+'. Check the food and portion.')}
+ else S('Type a dish name to look it up or use Google Lens.')
+}
 async function analyze(file){
  if(!file)return;C(false);G('');setImage(null);resize(26)
  const id=++ref.current;P(URL.createObjectURL(file));S('Scanning on device… First scan downloads an 85 MB model.');A([]);F(null);Q('');U(false)
- let frame;try{const res=await recognize(file,x=>{if(id===ref.current){frame=x;setImage(x)}});if(id===ref.current){if(res.length===1){F(res[0]);G(estimate(res[0],frame,26).g);S('');A(res);return}S(res.length?'Select a food to review its estimated weight.':'Choose the food below to estimate its portion.');A(res)}}catch{if(id===ref.current)S('Scan unavailable. Try a JPEG or choose a food below.')}
+ let frame;try{const res=await recognize(file,x=>{if(id===ref.current){frame=x;setImage(x)}});if(id===ref.current){if(!res.length){await secondLook(file,id);return}if(res[0]?.lookup){Q(res[0].name);A(res);S("Possible brand detected. Checking online by name only.");return}if(res.length===1){F(res[0]);G(estimate(res[0],frame,26).g);S('');A(res);return}S(res.length?'Select a food to review its estimated weight.':'No confident match. Type the dish name to look it up or use Google Lens.');A(res)}}catch{if(id===ref.current)await secondLook(file,id)}
 }
 let list=search(custom,db||[],q)
 if(cam)return <Snap take={analyze} cancel={()=>C(false)}/>
 return <><div className="tabs">{meals.map((m,i)=><button key={m} className={meal===i?'chosen':''} onClick={()=>M(i)}>{m}</button>)}</div>
 <div className="shoot"><button className="primary" onClick={()=>C(true)}><Camera/>{photo?'Retake':'Take photo'}</button><label className="upload">Upload from gallery<input type="file" accept="image/*" hidden onChange={e=>{analyze(e.target.files[0]);e.target.value=''}}/></label></div>
 {photo&&<img className="preview" src={photo} alt="Meal preview"/>}
-{(scan||photo)&&!food&&<small>{status||'Photos stay on this device. First scan downloads 85 MB. For best results, photograph one food from above with the whole plate visible.'}</small>}
+{(scan||photo)&&!food&&<small>{status||'Photos stay on this device. Unmatched food names may be searched online. First scan downloads 85 MB. For best results, photograph one food from above with the whole plate visible.'}</small>}
 {scan&&!photo&&<button className="link" onClick={async()=>analyze(await (await fetch('/salmon.webp')).blob())}>Try a sample photo</button>}
-{matches.length>0&&!food&&<div className="wrap">{matches.map(f=><button className={food===f?'chosen':''} key={f.name} onClick={()=>{choose(f)}}>{f.name} · ≈ {estimate(f,image,diameter).g} g</button>)}</div>}
+{matches.length>0&&!food&&<div className="wrap">{matches.map(f=><button className={food===f?'chosen':''} key={f.name} onClick={()=>{choose(f)}}>{f.name} {f.lookup?'· online':'· ≈ '+estimate(f,image,diameter).g+' g'}</button>)}</div>}
+{photo&&!food&&!manual&&matches.length>0&&window.LanguageModel&&<button type="button" onClick={async()=>{const id=++ref.current;S('Checking another match…');await secondLook(await (await fetch(photo)).blob(),id)}}>Try another identification</button>}
 {manual?<form onSubmit={e=>{e.preventDefault();let a=Array.from(new FormData(e.target).values());const f={name:a[0].trim(),v:a.slice(1).map(Number)};if(!f.name)return;create(f);choose(f)}}><label>Food name<input name="name" required maxLength="50" defaultValue={q}/></label><small>Enter nutrition per 100 g</small><div className="fields">{labels.slice(0,4).map((l,i)=><label key={l}>{l} ({units[i]})<input required type="number" step="0.1" min="0" max="1000" name={l}/></label>)}</div><button className="primary">Save food</button><button type="button" onClick={()=>U(false)}>Cancel</button></form>:food?<form onSubmit={e=>{e.preventDefault();save({...food,meal,g:+grams})}}>
 <div className="line"><b>{food.name}</b><button type="button" className="link" onClick={()=>{F(null);Q('')}}>Change food</button></div>
 <div className="wrap">{(food.units||[]).map(([unit,g],i)=><button type="button" key={i} onClick={()=>G(+g.toFixed(1))}>{unit} ≈ {g} g</button>)}</div>
@@ -52,9 +59,11 @@ return <><div className="tabs">{meals.map((m,i)=><button key={m} className={meal
 <small style={{marginTop:6}}>{guess.note}</small>
 {guess.mode==='plate'&&<label style={{display:'block',marginTop:10}}>Assumed plate diameter · {diameter} cm<input style={{padding:0,accentColor:'var(--orange)'}} type="range" min="15" max="36" value={diameter} onChange={e=>{resize(+e.target.value);G(estimate(food,image,+e.target.value).g)}}/></label>}
 </div>}
+{food.code&&!custom.some(x=>x.code===food.code)&&<button type="button" onClick={()=>create(food)}>Save to my foods</button>}
 <label>Portion in grams<input required type="number" min="0.1" step="0.1" max="10000" placeholder="Enter weight" value={grams} onChange={e=>G(e.target.value)}/></label>
 <div className="tabs">{food.v.map((n,i)=><div key={i}><small>{labels[i]}</small><b style={{color:colors[i]}}>{grams?fmt(n*grams/100):"—"} {units[i]}</b></div>)}</div><small>Estimated values. Ingredients and serving sizes vary.</small><button className="primary">Add to {meals[meal].toLowerCase()}</button></form>:<>
-<input maxLength={80} placeholder="Search foods, e.g. paneer" value={q} onChange={e=>{if(photo){ref.current++;S("Choose a food for this photo.")}Q(e.target.value);more(40)}}/><Brands key={q} q={q} choose={choose}/><small>{list.length} results · {db===null?'USDA offline':db.length?'Includes USDA FoodData Central':'Loading USDA…'}</small><div className="list">{list.slice(0,limit).map((f,i)=><button key={i} onClick={()=>choose(f)}>{f.name}<small>{f.v[0]} kcal / 100 g</small></button>)}{list.length>limit&&<button onClick={()=>more(limit+50)}>More results</button>}{!list.length&&<small>No foods found</small>}</div><button onClick={()=>{ref.current++;U(true)}}><Plus/>Create custom food</button></>}
+<input maxLength={80} placeholder="Search foods, e.g. chhole bhature" value={q} onChange={e=>{if(photo){ref.current++;S("Choose a food for this photo.")}Q(e.target.value);more(40)}}/><Brands key={q} q={q} auto={(!list.length&&(db===null||db.length>0))||matches.some(f=>f.lookup&&f.name===q)} choose={choose}/>
+{photo&&<small>Unrecognized dish? <a target="_blank" rel="noreferrer" href="https://lens.google.com/">Open Google Lens</a> and upload it there if you want Google to identify it. Search the name here.</small>}<small>{list.length} results · {db===null?'USDA offline':db.length?'Includes USDA FoodData Central':'Loading USDA…'}</small><div className="list">{list.slice(0,limit).map((f,i)=><button key={i} onClick={()=>choose(f)}>{f.name}<small>{f.v[0]} kcal / 100 g</small></button>)}{list.length>limit&&<button onClick={()=>more(limit+50)}>More results</button>}{!list.length&&<small>No foods found</small>}</div><button onClick={()=>{ref.current++;U(true)}}><Plus/>Create custom food</button></>}
 </>}
 function LoggedFood({f,update,remove}){
  const [editing,E]=state(false),[g,G]=state(f.g)
@@ -166,7 +175,7 @@ if(stage!=='dashboard')return <div className="welcome">
 <small>Device profiles stay in this browser and don’t sync.</small>
 </>:stage==='failed'?<button className="primary" onClick={()=>location.reload()}>{error}</button>:<small>Loading your tracker…</small>}</div>}
 </section>
-{stage==='guest'&&<div className="habits highlights">{[[ScanLine,'Nutrition','Scan a meal or search 7,900+ foods. Check portions and macros before logging.'],[Dumbbell,'Training','Plan your week and record exercises, sets and session length.'],[Moon,'Recovery','Track water, sleep and meditation alongside your daily tasks.']].map(([Icon,name,description])=><section key={name}><h2><Icon/>{name}</h2><p>{description}</p></section>)}</div>}
+{stage==='guest'&&<div className="habits highlights">{[[ScanLine,'Nutrition','Scan a meal or search 8,100+ foods. Check portions and macros before logging.'],[Dumbbell,'Training','Plan your week and record exercises, sets and session length.'],[Moon,'Recovery','Track water, sleep and meditation alongside your daily tasks.']].map(([Icon,name,description])=><section key={name}><h2><Icon/>{name}</h2><p>{description}</p></section>)}</div>}
 <footer>FORGE Fitness · Aditya</footer></main></div>
 return <><header><div className="shell head"><button className="logo" onClick={()=>T(0)}><img src="/favicon.svg"/>FORGE</button><nav>{nav.map((name,i)=>{const Icon=navIcons[i];return <button key={name} className={tab===i?'active':''} onClick={()=>T(i)}><Icon/>{name}</button>})}</nav>
 <div className="tools">{effects}<span className="streak" title="Consecutive days logged"><Flame/>{streak}</span><button className="avatar" aria-label="Edit profile" onClick={()=>open('Profile & goals')}><span>{p.name.split(' ').map(a=>a[0]).join('').slice(0,2).toUpperCase()}</span><ChevronDown/></button></div></div></header>
