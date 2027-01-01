@@ -81,3 +81,23 @@ test('coach respects logged quantities and training dates',()=>{
  assert.match(guide('How many calories?',s),/500 of 2200/)
  assert.match(guide('wrist pain training',s),/clinician/)
 })
+import coach from './api/coach.js'
+test('cloud coach restricts request fields, rejects missing prompts and handles provider errors',async t=>{
+ const req={method:'POST',headers:{'content-type':'application/json','x-vercel-oidc-token':'test'},body:{}}
+ const res={setHeader(){},status(n){this.code=n;return this},json(x){this.result=x}}
+ await coach(req,res)
+ assert.equal(res.code,400)
+ req.body={question:'Ideas for legs?',recent:[],log:{goals:Array(7).fill(1),logged:Array(7).fill(0),name:'private',email:'personal'}}
+ let sent
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+ sent=options.body
+ return Response.json({choices:[{message:{content:'Chair squats'}}]})
+ })
+ await coach(req,res)
+ assert.equal(res.result.answer,'Chair squats')
+ assert.doesNotMatch(JSON.parse(sent).messages[1].content,/private|personal|email/)
+ assert.match(sent,/Ideas for legs/)
+ globalThis.fetch.mock.mockImplementation(async()=>new Response('internal',{status:429}))
+ await coach(req,res)
+ assert.equal(res.result.error,'gateway_429')
+})
