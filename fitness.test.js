@@ -33,3 +33,24 @@ test('plans and XP',()=>{
  for(let i=2;i<=5;i++)assert.equal(buildPlan(i,'Strength','Gym','Beginner').split.filter(x=>x!=='Rest').length,i)
  assert.equal(xp({sets:[{count:90}],workout:{},items:[{}]}),60)
 })
+import {estimate,inspect} from './app/portion.js'
+function plate(radius,fruit=false){
+ const frame=new Uint8Array(224*224*4)
+ for(let y=0;y<224;y++)for(let x=0;x<224;x++){
+ const d=Math.hypot(x-112,y-112)
+ const food=fruit?Array.from({length:10},(_,i)=>Math.hypot(x-(60+i%5*26),y-(96+Math.floor(i/5)*32))<10).some(Boolean):d<radius
+ const v=food?70:d<100?245:15
+ frame.fill(v,(x+y*224)*4,(x+y*224)*4+3)
+ }
+ return inspect(frame)
+}
+test('estimates respond to portion area and plate diameter',()=>{
+ const food={name:'Rice'}
+ const a=estimate(food,plate(31)),b=estimate(food,plate(48))
+ assert.equal(a.mode,'plate');assert.ok(a.g<b.g);assert.ok(estimate(food,plate(48),30).g>b.g)
+})
+test('count separated grapes and label fallback on blank frame',()=>{
+ const food={name:'Grapes'}
+ assert.equal(estimate(food,plate(0,true)).g,49)
+ assert.equal(estimate(food,inspect(new Uint8Array(224*224*4))).mode,'serving')
+})

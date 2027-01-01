@@ -7,6 +7,7 @@ import {Snap} from './Camera'
 import Brands from './Brands'
 import Studio from './Studio'
 import './studio.css'
+import {estimate} from './portion'
 import {recognize} from './scan'
 const meals=['Breakfast','Lunch','Dinner','Snacks'],labels=['Calories','Protein','Carbs','Fat','Water','Sleep','Meditation'],units=['kcal','g','g','g','ml','h','min'],colors=['#ff702d','#61b5ff','#b193ff','#ffc052','#58b6ff','#ac91ff','#54d4b0']
 const nav=['Overview','Nutrition','Workout','Habits','Progress'],navIcons=[LayoutDashboard,Utensils,Dumbbell,ListChecks,ChartNoAxesCombined]
@@ -24,30 +25,45 @@ return <dialog ref={ref} onCancel={close} onClick={e=>{if(e.target===ref.current
 function MealForm({initial,scan,custom,save,create}){
 const [meal,M]=state(initial),[food,F]=state(null),[q,Q]=state(''),[grams,G]=state(''),[cam,C]=state(false),[db,J]=state([]),[limit,more]=state(40),[photo,P]=state(''),[status,S]=state(''),[matches,A]=state([]),[manual,U]=state(false)
 const ref=useRef(0)
+const [image,setImage]=state(null),[diameter,resize]=state(26)
+const guess=food&&photo?estimate(food,image,diameter):null
 useEffect(()=>{fetch('/usda.json').then(r=>r.json()).then(J).catch(()=>J(null))},[])
-function choose(f){ref.current++;G('');F(f);U(false);if(photo)S('Confirm the food and portion.') }
+function choose(f){ref.current++;G(photo?estimate(f,image,diameter).g:'');F(f);U(false);if(photo)S('') }
 
 useEffect(()=>()=>{if(photo)URL.revokeObjectURL(photo)},[photo])
 async function analyze(file){
- if(!file)return;C(false);G('')
+ if(!file)return;C(false);G('');setImage(null);resize(26)
  const id=++ref.current;P(URL.createObjectURL(file));S('Scanning on device… First scan downloads an 85 MB model.');A([]);F(null);Q('');U(false)
- try{const res=await recognize(file);if(id===ref.current){S(res.length?'Select a suggestion or search below.':'No confident match. Search below.');A(res)}}catch{if(id===ref.current)S('Scan unavailable. Try a JPEG or choose a food below.')}
+ let frame;try{const res=await recognize(file,x=>{if(id===ref.current){frame=x;setImage(x)}});if(id===ref.current){if(res.length===1){F(res[0]);G(estimate(res[0],frame,26).g);S('');A(res);return}S(res.length?'Select a food to review its estimated weight.':'Choose the food below to estimate its portion.');A(res)}}catch{if(id===ref.current)S('Scan unavailable. Try a JPEG or choose a food below.')}
 }
 let list=search(custom,db||[],q)
 if(cam)return <Snap take={analyze} cancel={()=>C(false)}/>
 return <><div className="tabs">{meals.map((m,i)=><button key={m} className={meal===i?'chosen':''} onClick={()=>M(i)}>{m}</button>)}</div>
 <div className="shoot"><button className="primary" onClick={()=>C(true)}><Camera/>{photo?'Retake':'Take photo'}</button><label className="upload">Upload from gallery<input type="file" accept="image/*" hidden onChange={e=>{analyze(e.target.files[0]);e.target.value=''}}/></label></div>
 {photo&&<img className="preview" src={photo} alt="Meal preview"/>}
-{(scan||photo)&&<small>{status||'Photos stay on this device. First scan downloads 85 MB. Weight requires your input.'}</small>}
+{(scan||photo)&&!food&&<small>{status||'Photos stay on this device. First scan downloads 85 MB. For best results, photograph one food from above with the whole plate visible.'}</small>}
 {scan&&!photo&&<button className="link" onClick={async()=>analyze(await (await fetch('/salmon.webp')).blob())}>Try a sample photo</button>}
-{matches.length>0&&<div className="wrap">{matches.map(f=><button className={food===f?'chosen':''} key={f.name} onClick={()=>{choose(f)}}>{f.name}</button>)}</div>}
-{manual?<form onSubmit={e=>{e.preventDefault();let a=Array.from(new FormData(e.target).values());const f={name:a[0].trim(),v:a.slice(1).map(Number)};if(!f.name)return;create(f);F(f);U(false)}}><label>Food name<input name="name" required maxLength="50" defaultValue={q}/></label><small>Enter nutrition per 100 g</small><div className="fields">{labels.slice(0,4).map((l,i)=><label key={l}>{l} ({units[i]})<input required type="number" step="0.1" min="0" max="1000" name={l}/></label>)}</div><button className="primary">Save food</button><button type="button" onClick={()=>U(false)}>Cancel</button></form>:food?<form onSubmit={e=>{e.preventDefault();save({...food,meal,g:+grams})}}>
+{matches.length>0&&!food&&<div className="wrap">{matches.map(f=><button className={food===f?'chosen':''} key={f.name} onClick={()=>{choose(f)}}>{f.name} · ≈ {estimate(f,image,diameter).g} g</button>)}</div>}
+{manual?<form onSubmit={e=>{e.preventDefault();let a=Array.from(new FormData(e.target).values());const f={name:a[0].trim(),v:a.slice(1).map(Number)};if(!f.name)return;create(f);choose(f)}}><label>Food name<input name="name" required maxLength="50" defaultValue={q}/></label><small>Enter nutrition per 100 g</small><div className="fields">{labels.slice(0,4).map((l,i)=><label key={l}>{l} ({units[i]})<input required type="number" step="0.1" min="0" max="1000" name={l}/></label>)}</div><button className="primary">Save food</button><button type="button" onClick={()=>U(false)}>Cancel</button></form>:food?<form onSubmit={e=>{e.preventDefault();save({...food,meal,g:+grams})}}>
 <div className="line"><b>{food.name}</b><button type="button" className="link" onClick={()=>{F(null);Q('')}}>Change food</button></div>
 <div className="wrap">{(food.units||[]).map(([unit,g],i)=><button type="button" key={i} onClick={()=>G(+g.toFixed(1))}>{unit} ≈ {g} g</button>)}</div>
+{guess&&<div style={{background:'#272321',borderRadius:12,padding:14}}>
+<div className="line"><b style={{color:'var(--orange)'}}>{guess.mode==='serving'?'Typical serving':'Photo estimate'} · ≈ {guess.g} g</b>{Number(grams)!==guess.g&&<button type="button" className="link" onClick={()=>G(guess.g)}>Reset</button>}</div>
+<small style={{marginTop:6}}>{guess.note}</small>
+{guess.mode==='plate'&&<label style={{display:'block',marginTop:10}}>Assumed plate diameter · {diameter} cm<input style={{padding:0,accentColor:'var(--orange)'}} type="range" min="15" max="36" value={diameter} onChange={e=>{resize(+e.target.value);G(estimate(food,image,+e.target.value).g)}}/></label>}
+</div>}
 <label>Portion in grams<input required type="number" min="0.1" step="0.1" max="10000" placeholder="Enter weight" value={grams} onChange={e=>G(e.target.value)}/></label>
 <div className="tabs">{food.v.map((n,i)=><div key={i}><small>{labels[i]}</small><b style={{color:colors[i]}}>{grams?fmt(n*grams/100):"—"} {units[i]}</b></div>)}</div><small>Estimated values. Ingredients and serving sizes vary.</small><button className="primary">Add to {meals[meal].toLowerCase()}</button></form>:<>
-<input maxLength={80} placeholder="Search foods, e.g. paneer" value={q} onChange={e=>{Q(e.target.value);more(40)}}/><Brands key={q} q={q} choose={choose}/><small>{list.length} results · {db===null?'USDA offline':db.length?'Includes USDA FoodData Central':'Loading USDA…'}</small><div className="list">{list.slice(0,limit).map((f,i)=><button key={i} onClick={()=>choose(f)}>{f.name}<small>{f.v[0]} kcal / 100 g</small></button>)}{list.length>limit&&<button onClick={()=>more(limit+50)}>More results</button>}{!list.length&&<small>No foods found</small>}</div><button onClick={()=>{ref.current++;U(true)}}><Plus/>Create custom food</button></>}
+<input maxLength={80} placeholder="Search foods, e.g. paneer" value={q} onChange={e=>{if(photo){ref.current++;S("Choose a food for this photo.")}Q(e.target.value);more(40)}}/><Brands key={q} q={q} choose={choose}/><small>{list.length} results · {db===null?'USDA offline':db.length?'Includes USDA FoodData Central':'Loading USDA…'}</small><div className="list">{list.slice(0,limit).map((f,i)=><button key={i} onClick={()=>choose(f)}>{f.name}<small>{f.v[0]} kcal / 100 g</small></button>)}{list.length>limit&&<button onClick={()=>more(limit+50)}>More results</button>}{!list.length&&<small>No foods found</small>}</div><button onClick={()=>{ref.current++;U(true)}}><Plus/>Create custom food</button></>}
 </>}
+function LoggedFood({f,update,remove}){
+ const [editing,E]=state(false),[g,G]=state(f.g)
+ if(editing)return <form onSubmit={e=>{e.preventDefault();update(+g);E(false)}}>
+ <label>{f.name} · grams<input type="number" step="0.1" min="0.1" max="10000" required value={g} onChange={e=>G(e.target.value)}/></label>
+ <small>{f.v.map((v,i)=>fmt(v*g/100)+' '+units[i]+' '+labels[i]).join(' · ')}</small>
+ <div className="line"><button type="button" onClick={()=>{G(f.g);E(false)}}>Cancel</button><button className="primary">Save portion</button></div></form>
+ return <div className="line task"><div>{f.name}<small>{f.g} g · {fmt(f.g*f.v[0]/100)} kcal</small></div><button className="link" onClick={()=>E(true)}>Edit</button><button aria-label="Remove food" onClick={remove}><Trash2/></button></div>
+}
 export default function Home(){
 const [sound,V]=state(false),[records,R]=state({}),[date,D]=state(''),[tab,T]=state(0),[modal,B]=state(''),[slot,L]=state(0),[storm,E]=state(true),[note,N]=state(''),[error,H]=state(''),[ready,Y]=state(false)
 const [stage,setStage]=state('loading'),[busy,setBusy]=state(false)
@@ -178,7 +194,7 @@ return <><header><div className="shell head"><button className="logo" onClick={(
 <footer>FORGE Fitness · Aditya</footer></main>
 {modal&&<Modal key={modal} title={modal} close={close}>
 {!ready?<p>{error||'Loading profile…'}</p>:modal==='Log food'||modal==='Scan meal'?<MealForm initial={slot} scan={modal==='Scan meal'} custom={p.custom} create={f=>save({custom:[f,...p.custom]},true)} save={f=>{save({items:[...d.items,f]},false,'Meal updated');close()}}/>:meals.includes(modal)?<>
-{entries(slot).map((f,i)=><div className="line task" key={i}><div>{f.name}<small>{f.g} g · {fmt(f.g*f.v[0]/100)} kcal</small></div><button aria-label="Remove food" onClick={()=>save({items:d.items.filter(x=>x!==f)})}><Trash2/></button></div>)}<button className="primary" onClick={()=>open('Log food',slot)}>Add food</button></>:<form onSubmit={e=>{
+{entries(slot).map((f,i)=><LoggedFood key={i+f.name+':'+f.g} f={f} update={g=>save({items:d.items.map(x=>x===f?{...f,g}:x)},false,'Portion updated')} remove={()=>save({items:d.items.filter(x=>x!==f)})}/>)}<button className="primary" onClick={()=>open('Log food',slot)}>Add food</button></>:<form onSubmit={e=>{
 e.preventDefault();const a=Array.from(new FormData(e.target).values())
 if(modal==='Profile & goals')save({name:a[0].trim()||p.name,goals:a.slice(1,8).map(Number),focus:a[8]},true)
 else if(modal==='Edit split')save({split:a},true)

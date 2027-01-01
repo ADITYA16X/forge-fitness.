@@ -1,3 +1,4 @@
+import {inspect} from './portion.js'
 let engine
 async function init(){
  if(!window.ort)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/ort.wasm.min.js';s.onload=resolve;s.onerror=reject;document.head.append(s)})
@@ -36,7 +37,7 @@ export function rank(vector,labels,foods){
  if(!sorted[0].food.v||sorted[0].score<.205)return []
  return sorted.filter(x=>x.food.v&&x.score>=sorted[0].score-.025).slice(0,4).map(x=>x.food)
 }
-export async function recognize(file){
+export async function recognize(file,onImage){
  const bitmap=await createImageBitmap(file)
  const c=document.createElement("canvas")
  c.width=c.height=224
@@ -45,6 +46,7 @@ export async function recognize(file){
  ctx.drawImage(bitmap,(bitmap.width-n)/2,(bitmap.height-n)/2,n,n,0,0,224,224)
  bitmap.close()
  const pixels=ctx.getImageData(0,0,224,224).data
+ onImage?.(inspect(pixels))
  const input=new Float32Array(3*50176)
  for(let k=0;k<3;k++)for(let i=0;i<50176;i++)input[k*50176+i]=(pixels[4*i+k]/255-[.48145466,.4578275,.40821073][k])/[.26862954,.26130258,.27577711][k]
  const {session,labels,foods}=await(engine??=init().catch(e=>{engine=null;throw e}))
