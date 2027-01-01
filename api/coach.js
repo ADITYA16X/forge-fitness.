@@ -36,7 +36,13 @@ export default async function handler(req,res){
  body:JSON.stringify({model:'openai/gpt-oss-20b',reasoning_effort:'low',max_tokens:900,
  messages:[{role:'system',content:instruction},{role:'user',content:JSON.stringify({summary:summary(log),history,question})}]})
  })
- if(!response.ok)return fail(502,'gateway_'+response.status)
+ if(!response.ok){
+ const info=await response.text()
+ if(/payment method|credit card|billing information/i.test(info))return fail(502,'payment_method')
+ if(/insufficient credits|out of credits|balance exhausted/i.test(info))return fail(502,'credits')
+ if(/not available.*free|not.*eligible|free tier.*model/i.test(info))return fail(502,'model')
+ return fail(502,'gateway_'+response.status)
+ }
  const result=await response.json()
  const answer=trim(result.choices?.[0]?.message?.content,2400)
  if(!answer)return fail(502,'empty')
