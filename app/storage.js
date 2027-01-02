@@ -22,3 +22,13 @@ export async function store(day,payload){
  if(error)throw error
 }
 export const guestKey='forge.aditya.device'
+export async function googleEnabled(){
+ try{
+ const r=await fetch(url+'/auth/v1/settings',{headers:{apikey:token},cache:'no-store'})
+ return r.ok&&(await r.json()).external?.google===true
+ }catch{return false}
+}
+export async function suggestedName(){
+ const {data}=await client.auth.getSession()
+ return String(data.session?.user.user_metadata?.full_name||'').slice(0,35)
+}

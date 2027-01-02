@@ -46,7 +46,7 @@ function Awards({records,streak,total}){
  const all=Object.values(records),count=all.reduce((s,x)=>s+reps(x),0)
  return <><div className="metric">Level {1+Math.floor(total/250)}</div><h3>{total} XP · {streak} day streak</h3>
  <div className="bar"><div style={{background:'var(--orange)',width:total%250/2.5+'%'}}/></div>
- <small>Daily XP · 1 per rep (max 30), 25 for a session or watch workout, 5 per food (max 20), 5 per habit and 5 per completed task (max 10). Levels unlock every 250 XP.</small>
+ <small>Daily XP · 5 per yoga session (max 20), 1 per rep (max 30), 25 for a session or watch workout, 5 per food (max 20), 5 per habit and 5 per completed task (max 10). Levels unlock every 250 XP.</small>
  {[['First meal',all.some(x=>x.items?.length)],['First set',count>0],['100 reps',count>=100],['7-day streak',streak>=7],['Five workouts',all.filter(x=>x.workout||x.watch?.minutes).length>=5],['All three habits',all.some(x=>x[4]&&x[5]&&x[6])]].map(([name,yes])=><div className="line" key={name}><b>{name}</b><small style={{color:yes?'#62d7af':''}}>{yes?'Earned':'Locked'}</small></div>)}</>
 }
 const tools=[['Live coach',ScanLine,Coach],['My plan',CalendarDays,Planner],['Recovery',Activity,Recovery],['Body timeline',ChartSpline,Timeline],['Watch',Clock,Watch],['Friends',Users,Club],['Rewards',Trophy,Awards],['AI coach',MessageCircle,Assistant]]

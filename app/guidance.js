@@ -24,7 +24,7 @@ export function snapshot({p,d,date,records,shift}){
  const week=Array.from({length:7},(_,i)=>records[shift(date,-i)]||{})
  return {date,split,focus:p.focus,exercises:p.program?.groups?.[split],sets:p.program?.sets,range:p.program?.range,
  trained:!!(d.workout||d.sets?.length||d.watch?.minutes),
- trainingDays:week.filter(x=>x.workout||x.sets?.length||x.watch?.minutes).length,
+ trainingDays:week.filter(x=>x.yoga?.length||x.workout||x.sets?.length||x.watch?.minutes).length,
  mealDays:week.filter(x=>x.items?.length).length,
  goals:p.goals,logged:[...[0,1,2,3].map(i=>Math.round(d.items.reduce((a,x)=>a+x.g*x.v[i]/100,0))),d[4],d[5],d[6]]}
 }

@@ -101,3 +101,20 @@ test('cloud coach restricts request fields, rejects missing prompts and handles 
  await coach(req,res)
  assert.equal(res.result.error,'gateway_429')
 })
+import {poses,flows,steps} from './app/poses.js'
+import {recipes} from './app/recipes.js'
+test('yoga flows have valid instructions and include both sides',()=>{
+ assert.equal(poses.length,24)
+ for(const p of poses)assert.equal(p[3].split('|').length,3)
+ for(const [title,seconds,ids] of flows){
+ assert.ok(title&&seconds>=30&&steps(ids).every(([id])=>!!poses[id]))
+ }
+ assert.deepEqual(steps([3]),[[3,'Right'],[3,'Left']])
+ assert.equal(xp({yoga:[{}]}),5)
+})
+test('regional and world recipes plus survey portions',()=>{
+ const dishes=JSON.parse(readFileSync('public/dishes.json'))
+ assert.ok(dishes.length>5000&&dishes.every(x=>x[2].length===4&&x[2].every(Number.isFinite)))
+ assert.ok(recipes.every(f=>f.v.length===4&&f.v.every(Number.isFinite)&&f.units[0][1]>0))
+ for(const term of ['Indori Poha','Bhopali Chicken Rezala','Dal Bafla','Bibimbap','Kothu Parotta'])assert.equal(search([],[],term)[0].name,term)
+})

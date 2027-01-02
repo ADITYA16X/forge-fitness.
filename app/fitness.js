@@ -30,7 +30,7 @@ export function counter(type){
 export const reps=(x,type)=>x?.sets?.reduce((a,s)=>a+(!type||type===s.type?s.count:0),0)||0
 export function xp(x){
  if(!x)return 0
- return Math.min(30,reps(x))+Math.min(20,(x.items?.length||0)*5)+(x.workout||x.watch?.minutes?25:0)+[4,5,6].filter(i=>x[i]>0).length*5+Math.min(10,(x.tasks||[]).filter(t=>t.done).length*5)
+ return Math.min(20,(x.yoga?.length||0)*5)+Math.min(30,reps(x))+Math.min(20,(x.items?.length||0)*5)+(x.workout||x.watch?.minutes?25:0)+[4,5,6].filter(i=>x[i]>0).length*5+Math.min(10,(x.tasks||[]).filter(t=>t.done).length*5)
 }
 export function buildPlan(count,goal,gear,level){
  const days={2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,5,6]}[count]

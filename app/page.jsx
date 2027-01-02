@@ -1,16 +1,19 @@
-import {client,load,store,guestKey} from './storage'
+import {client,load,store,guestKey,suggestedName} from './storage'
 import {useState as state,useEffect,useRef} from 'react'
 import {Volume2,VolumeX,LayoutDashboard,Utensils,Dumbbell,ChartNoAxesCombined,CloudLightning,ChevronDown,ChevronLeft,ChevronRight,CalendarDays,ScanLine,Plus,Flame,Target,EggFried,Wheat,Droplet,GlassWater,Moon,Flower2,Check,Trash2,X,Camera,Search,Settings2,Beef,ListChecks,Clock3,Ellipsis,Minus,Pencil,CloudRain,Zap} from 'lucide-react'
 import Weather from './Weather'
 import {search} from './search'
 import {Snap} from './Camera'
 import Brands from './Brands'
+import {Access,Password} from './Access'
+import {lazy,Suspense} from 'react'
+const Yoga=lazy(()=>import('./Yoga'))
 import Studio from './Studio'
 import './studio.css'
 import {estimate} from './portion'
 import {recognize,identify} from './scan'
 const meals=['Breakfast','Lunch','Dinner','Snacks'],labels=['Calories','Protein','Carbs','Fat','Water','Sleep','Meditation'],units=['kcal','g','g','g','ml','h','min'],colors=['#ff702d','#61b5ff','#b193ff','#ffc052','#58b6ff','#ac91ff','#54d4b0']
-const nav=['Overview','Nutrition','Workout','Habits','Progress'],navIcons=[LayoutDashboard,Utensils,Dumbbell,ListChecks,ChartNoAxesCombined]
+const nav=['Overview','Nutrition','Workout','Habits','Progress','Yoga'],navIcons=[LayoutDashboard,Utensils,Dumbbell,ListChecks,ChartNoAxesCombined,Flower2]
 const defaults={name:'Athlete',goals:[2400,150,285,73,3000,8,15],split:['Rest','Push','Pull','Legs','Push','Pull','Legs'],custom:[]}
 const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 function shift(day,i){let d=new Date(day+'T12:00');d.setDate(d.getDate()+i);return key(d)}
@@ -22,12 +25,24 @@ function Modal({title,close,children}){
 const ref=useRef()
 useEffect(()=>{const el=ref.current;el.showModal();return ()=>el.close()},[])
 return <dialog ref={ref} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}><div className="inside"><div className="line"><h2>{title}</h2><button aria-label="Close" onClick={close}><X/></button></div>{children}</div></dialog>}
-function MealForm({initial,scan,custom,save,create}){
+let catalog
+function MealForm({initial,scan,custom,save,create,records,date}){
 const [meal,M]=state(initial),[food,F]=state(null),[q,Q]=state(''),[grams,G]=state(''),[cam,C]=state(false),[db,J]=state([]),[limit,more]=state(40),[photo,P]=state(''),[status,S]=state(''),[matches,A]=state([]),[manual,U]=state(false)
 const ref=useRef(0)
 const [image,setImage]=state(null),[diameter,resize]=state(26)
 const guess=food&&photo?estimate(food,image,diameter):null
-useEffect(()=>{fetch('/usda.json').then(r=>r.json()).then(J).catch(()=>J(null))},[])
+useEffect(()=>{
+ catalog??=Promise.all(['/usda.json','/dishes.json'].map(path=>fetch(path).then(r=>r.json()).catch(()=>null))).then(([a,b])=>{
+ if(!a||!b)catalog=null
+ return a||b?[...(a||[]),...(b||[]).map(([id,name,v,units])=>({id,name,v,units}))]:null
+ })
+ catalog.then(J)
+},[])
+const recent=[]
+for(const k of Object.keys(records).filter(k=>k<=date).sort().reverse()){
+ for(const f of [...(records[k].items||[])].reverse())if(recent.length<5&&!recent.some(x=>x.name===f.name))recent.push(f)
+ if(recent.length===5)break
+}
 function choose(f){ref.current++;if(f.lookup){Q(f.name);S('Checking possible online matches. Confirm the label before logging.');return}G(photo?estimate(f,image,diameter).g:'');F(f);U(false);if(photo)S('') }
 
 useEffect(()=>()=>{if(photo)URL.revokeObjectURL(photo)},[photo])
@@ -62,6 +77,7 @@ return <><div className="tabs">{meals.map((m,i)=><button key={m} className={meal
 {food.code&&!custom.some(x=>x.code===food.code)&&<button type="button" onClick={()=>create(food)}>Save to my foods</button>}
 <label>Portion in grams<input required type="number" min="0.1" step="0.1" max="10000" placeholder="Enter weight" value={grams} onChange={e=>G(e.target.value)}/></label>
 <div className="tabs">{food.v.map((n,i)=><div key={i}><small>{labels[i]}</small><b style={{color:colors[i]}}>{grams?fmt(n*grams/100):"—"} {units[i]}</b></div>)}</div><small>Estimated values. Ingredients and serving sizes vary.</small><button className="primary">Add to {meals[meal].toLowerCase()}</button></form>:<>
+{!photo&&!q&&recent.length>0&&<><small>Recent foods · reuse a portion</small><div className="wrap">{recent.map(x=><button key={x.name} onClick={()=>{choose(x);G(x.g)}}>{x.name} · {x.g} g</button>)}</div></>}
 <input maxLength={80} placeholder="Search foods, e.g. chhole bhature" value={q} onChange={e=>{if(photo){ref.current++;S("Choose a food for this photo.")}Q(e.target.value);more(40)}}/><Brands key={q} q={q} auto={(!list.length&&(db===null||db.length>0))||matches.some(f=>f.lookup&&f.name===q)} choose={choose}/>
 {photo&&<small>Unrecognized dish? <a target="_blank" rel="noreferrer" href="https://lens.google.com/">Open Google Lens</a> and upload it there if you want Google to identify it. Search the name here.</small>}<small>{list.length} results · {db===null?'USDA offline':db.length?'Includes USDA FoodData Central':'Loading USDA…'}</small><div className="list">{list.slice(0,limit).map((f,i)=><button key={i} onClick={()=>choose(f)}>{f.name}<small>{f.v[0]} kcal / 100 g</small></button>)}{list.length>limit&&<button onClick={()=>more(limit+50)}>More results</button>}{!list.length&&<small>No foods found</small>}</div><button onClick={()=>{ref.current++;U(true)}}><Plus/>Create custom food</button></>}
 </>}
@@ -77,14 +93,20 @@ export default function Home(){
 const [sound,V]=state(false),[records,R]=state({}),[date,D]=state(''),[tab,T]=state(0),[modal,B]=state(''),[slot,L]=state(0),[storm,E]=state(true),[note,N]=state(''),[error,H]=state(''),[ready,Y]=state(false)
 const [stage,setStage]=state('loading'),[busy,setBusy]=state(false)
 const audio=useRef(),timer=useRef(),queue=useRef(Promise.resolve()),local=useRef(false)
-useEffect(()=>{
-if(location.hash.startsWith('#race='))sessionStorage.setItem('race',location.hash);D(key(new Date()));E(localStorage.getItem('storm')!=='off')
-load().then(records=>{
-if(!records){setStage('guest');return}
-R({profile:{...defaults,name:''},...records})
+async function hydrate(){
+try{
+const records=await load()
+if(!records){
+ if(location.hash.includes('error=')){H('Sign-in was cancelled or expired. Try again.');history.replaceState(null,'',location.pathname)}
+ setStage('guest');return}
+R({profile:{...defaults,name:records.profile?'':await suggestedName()},...records})
 setStage(records.profile?'dashboard':'create')
 Y(true)
-}).catch(()=>{H('Could not load your profile. Reload to retry.');setStage('failed')})
+}catch{H('Could not load your profile. Reload to retry.');setStage('failed')}
+}
+useEffect(()=>{
+if(location.hash.startsWith('#race='))sessionStorage.setItem('race',location.hash);D(key(new Date()));E(localStorage.getItem('storm')!=='off')
+hydrate()
 const subscription=client?.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')location.reload()})
 function reset(e){if(e.persisted)location.reload()}
 window.addEventListener('pageshow',reset)
@@ -96,15 +118,6 @@ function device(){
  R({profile:{...defaults,name:''},...records})
  setStage(records.profile?'dashboard':'create')
  Y(true)
-}
-async function signIn(e){
- e.preventDefault()
- const email=new FormData(e.currentTarget).get('email')
- setBusy(true)
- try{
- const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+'/'}})
- H(error?error.message:'Check your inbox for a secure sign-in link.')
- }catch{H('Unable to send link. Please try again.')}finally{setBusy(false)}
 }
 async function signOut(){
  await queue.current
@@ -150,7 +163,7 @@ function save(v,profile=false,msg='Saved'){
 function open(m,i=0){L(i);B(m)}
 const close=()=>B('')
 let remaining=goals[0]-Math.round(t[0]),streak=0
-function active(x){return x&&(x.sets?.length||x.watch||x.items?.length||x.workout||x[4]||x[5]||x[6]||x.tasks?.some(z=>z.done))}
+function active(x){return x&&(x.yoga?.length||x.sets?.length||x.watch||x.items?.length||x.workout||x[4]||x[5]||x[6]||x.tasks?.some(z=>z.done))}
 for(let i=active(records[today])?0:-1;active(records[shift(today,i)]);i--)streak++
 const add=(i,n)=>save({[i]:Math.max(0,d[i]+n)},false,'Water updated')
 const entries=i=>d.items.filter(f=>f.meal===i)
@@ -170,18 +183,19 @@ if(stage!=='dashboard')return <div className="welcome">
 {error&&<p role="alert">{error}</p>}<button disabled={busy} className="primary">{busy?'Saving…':'Create profile'}</button>
 </form>:<div className="pitch"><h1>Fuel your training<em>.</em><br/>Track your <em>progress.</em></h1>
 <p>Scan meals, plan your workout split and track daily habits in one personal dashboard.</p>
-{stage==='guest'?<>{client?<form className="access" onSubmit={signIn}><label>Email address<input type="email" name="email" required autoComplete="email" placeholder="you@example.com"/></label><button className="primary" disabled={busy}>Send sign-in link</button><small role="status">{error||'Sign in or create your profile by email.'}</small></form>:null}
+{stage==='guest'?<>{client?<Access {...{busy,setBusy,error,H,hydrate}}/>:null}
 <button className={client?'link':'primary'} onClick={device}>{localStorage.getItem(guestKey)?'Open device profile':client?'Continue on this device':'Create device profile'}</button>
 <small>Device profiles stay in this browser and don’t sync.</small>
 </>:stage==='failed'?<button className="primary" onClick={()=>location.reload()}>{error}</button>:<small>Loading your tracker…</small>}</div>}
 </section>
-{stage==='guest'&&<div className="habits highlights">{[[ScanLine,'Nutrition','Scan a meal or search 8,100+ foods. Check portions and macros before logging.'],[Dumbbell,'Training','Plan your week and record exercises, sets and session length.'],[Moon,'Recovery','Track water, sleep and meditation alongside your daily tasks.']].map(([Icon,name,description])=><section key={name}><h2><Icon/>{name}</h2><p>{description}</p></section>)}</div>}
+{stage==='guest'&&<div className="habits highlights">{[[ScanLine,'Nutrition','Scan a meal or search 13,300+ foods. Check portions and macros before logging.'],[Dumbbell,'Training','Plan your week and record exercises, sets and session length.'],[Moon,'Recovery','Track water, sleep and meditation alongside your daily tasks.']].map(([Icon,name,description])=><section key={name}><h2><Icon/>{name}</h2><p>{description}</p></section>)}</div>}
 <footer>FORGE Fitness · Aditya</footer></main></div>
 return <><header><div className="shell head"><button className="logo" onClick={()=>T(0)}><img src="/favicon.svg"/>FORGE</button><nav>{nav.map((name,i)=>{const Icon=navIcons[i];return <button key={name} className={tab===i?'active':''} onClick={()=>T(i)}><Icon/>{name}</button>})}</nav>
 <div className="tools">{effects}<span className="streak" title="Consecutive days logged"><Flame/>{streak}</span><button className="avatar" aria-label="Edit profile" onClick={()=>open('Profile & goals')}><span>{p.name.split(' ').map(a=>a[0]).join('').slice(0,2).toUpperCase()}</span><ChevronDown/></button></div></div></header>
 <main className="shell">{error&&<p role="alert">{error}</p>}
-<section className={'hero '+(storm?'storm':'')}>{storm&&<Weather/>}{dateControl}<h1>{tab?nav[tab]:<>Welcome back, {p.name.split(' ')[0]}</>}<em>.</em></h1>
-<div className="actions"><button className="primary" onClick={()=>open('Scan meal')}><ScanLine/>Scan meal</button><button onClick={()=>open('Log food')}><Plus/>Log food</button></div></section>
+<section className={'hero '+(storm?'storm ':'')+(tab===5?'zen':'')}>{storm&&<Weather/>}{dateControl}<h1>{tab?nav[tab]:<>Welcome back, {p.name.split(' ')[0]}</>}<em>.</em></h1>
+{tab===5?<p>{d.yoga?.length?d.yoga.length+' sessions logged':'Find a quiet space and roll out your mat.'}</p>:<div className="actions"><button className="primary" onClick={()=>open('Scan meal')}><ScanLine/>Scan meal</button><button onClick={()=>open('Log food')}><Plus/>Log food</button></div>}</section>
+{tab===5&&<Suspense fallback={<p>Opening yoga…</p>}><Yoga key={date} {...{d,date,p,save,records,shift}}/></Suspense>}
 {[0,2,4].includes(tab)&&<Studio key={date+':'+tab} {...{date,records,d,p,save,streak,shift,tab,today}}/>}
 {tab<2&&<div className="grid">
 <section><div className="line"><h2><Flame/>Daily nutrition</h2><button className="edit" onClick={()=>open('Profile & goals')}><Settings2/>Edit goals</button></div>
@@ -202,7 +216,7 @@ return <><header><div className="shell head"><button className="logo" onClick={(
 {tab===4&&<section className="history"><h2><ChartNoAxesCombined/>Last 7 days</h2>{Array.from({length:7},(_,i)=>{let k=shift(date,-i),x=records[k]||{},a=totals(x);return <button key={k} onClick={()=>{D(k);T(0)}}><b>{k}</b><span>{fmt(Math.round(a[0]))} kcal · {fmt(a[1])}g protein · {fmt(a[2])}g carbs · {fmt(a[3])}g fat</span><small>{x[4]||0} ml water · {x[5]||0} h sleep · {x[6]||0} min meditation · {x.workout?.name||'No workout'}</small></button>})}</section>}
 <footer>FORGE Fitness · Aditya</footer></main>
 {modal&&<Modal key={modal} title={modal} close={close}>
-{!ready?<p>{error||'Loading profile…'}</p>:modal==='Log food'||modal==='Scan meal'?<MealForm initial={slot} scan={modal==='Scan meal'} custom={p.custom} create={f=>save({custom:[f,...p.custom]},true)} save={f=>{save({items:[...d.items,f]},false,'Meal updated');close()}}/>:meals.includes(modal)?<>
+{!ready?<p>{error||'Loading profile…'}</p>:modal==='Set password'?<Password/>:modal==='Log food'||modal==='Scan meal'?<MealForm records={records} date={date} initial={slot} scan={modal==='Scan meal'} custom={p.custom} create={f=>save({custom:[f,...p.custom]},true)} save={f=>{save({items:[...d.items,f]},false,'Meal updated');close()}}/>:meals.includes(modal)?<>
 {entries(slot).map((f,i)=><LoggedFood key={i+f.name+':'+f.g} f={f} update={g=>save({items:d.items.map(x=>x===f?{...f,g}:x)},false,'Portion updated')} remove={()=>save({items:d.items.filter(x=>x!==f)})}/>)}<button className="primary" onClick={()=>open('Log food',slot)}>Add food</button></>:<form onSubmit={e=>{
 e.preventDefault();const a=Array.from(new FormData(e.target).values())
 if(modal==='Profile & goals')save({name:a[0].trim()||p.name,goals:a.slice(1,8).map(Number),focus:a[8]},true)
@@ -211,6 +225,6 @@ else if(modal==='Workout')save({workout:{name:a[0],min:a[1],notes:a[2]}})
 else save({[slot]:+a[0]})
 close()
 }}>
-{modal==='Profile & goals'?<><label>Display name<input required maxLength="35" name="user" defaultValue={p.name}/></label><small>Set your personal daily targets. Defaults are examples.</small><div className="fields">{labels.map((l,i)=><label key={l}>{l} ({units[i]})<input name={l} type="number" min={i===5?0.1:1} max={[20000,1000,3000,1000,30000,24,1440][i]} step={i===5?0.1:1} required defaultValue={goals[i]}/></label>)}</div><label>Training focus<input name="focus" maxLength="50" defaultValue={p.focus||'General fitness'}/></label><button type="button" onClick={signOut}>{local.current?'Return to home':'Sign out'}</button></>:modal==='Edit split'?<div className="fields">{['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((n,i)=><label key={n}>{n}<input name={n} required maxLength="30" defaultValue={p.split[i]}/></label>)}</div>:modal==='Workout'?<><label>Session<input required name="session" maxLength="50" defaultValue={plan}/></label><label>Minutes<input required type="number" name="duration" min="0" max="1440" defaultValue={d.workout?.min??45}/></label><label>Exercises and sets<textarea name="notes" maxLength="2000" defaultValue={d.workout?.notes} placeholder="Bench press, 3 × 10…"/></label>{d.workout&&<button type="button" onClick={()=>{save({workout:null});close()}}>Remove workout</button>}</>:<><label>Daily total ({units[slot]})<input name="total" required type="number" step={slot===5?0.1:1} min="0" max={slot===5?24:slot===6?1440:50000} defaultValue={d[slot]}/></label>{slot===4&&<div className="tabs">{[250,500,750].map(n=><button key={n} type="button" onClick={()=>{add(4,n);close()}}>+ {n} ml</button>)}</div>}</>}
+{modal==='Profile & goals'?<><label>Display name<input required maxLength="35" name="user" defaultValue={p.name}/></label><small>Set your personal daily targets. Defaults are examples.</small><div className="fields">{labels.map((l,i)=><label key={l}>{l} ({units[i]})<input name={l} type="number" min={i===5?0.1:1} max={[20000,1000,3000,1000,30000,24,1440][i]} step={i===5?0.1:1} required defaultValue={goals[i]}/></label>)}</div><label>Training focus<input name="focus" maxLength="50" defaultValue={p.focus||'General fitness'}/></label>{!local.current&&<button type="button" onClick={()=>open('Set password')}>Set or change password</button>}<button type="button" onClick={signOut}>{local.current?'Return to home':'Sign out'}</button></>:modal==='Edit split'?<div className="fields">{['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((n,i)=><label key={n}>{n}<input name={n} required maxLength="30" defaultValue={p.split[i]}/></label>)}</div>:modal==='Workout'?<><label>Session<input required name="session" maxLength="50" defaultValue={plan}/></label><label>Minutes<input required type="number" name="duration" min="0" max="1440" defaultValue={d.workout?.min??45}/></label><label>Exercises and sets<textarea name="notes" maxLength="2000" defaultValue={d.workout?.notes} placeholder="Bench press, 3 × 10…"/></label>{d.workout&&<button type="button" onClick={()=>{save({workout:null});close()}}>Remove workout</button>}</>:<><label>Daily total ({units[slot]})<input name="total" required type="number" step={slot===5?0.1:1} min="0" max={slot===5?24:slot===6?1440:50000} defaultValue={d[slot]}/></label>{slot===4&&<div className="tabs">{[250,500,750].map(n=><button key={n} type="button" onClick={()=>{add(4,n);close()}}>+ {n} ml</button>)}</div>}</>}
 <button className="primary">Save changes</button></form>}</Modal>}
 {note&&!modal&&<div className="toast" role="status"><Check/>{note}</div>}</>}

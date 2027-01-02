@@ -6,3 +6,4 @@ Training photo via Unsplash https://images.unsplash.com/photo-1517963879433-6ad2
 U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, SR Legacy 2018. https://fdc.nal.usda.gov/ (CC0). Per 100g macros and selected portion weights.
 MediaPipe Pose Landmarker Lite, Google, Apache 2.0. https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
 CLIP ViT-B/32, OpenAI (MIT), quantized ONNX by Xenova. https://huggingface.co/Xenova/clip-vit-base-patch32
+Additional prepared dishes: USDA FoodData Central, FNDDS 2021–2023, October 2024 CSV release, CC0. https://fdc.nal.usda.gov/download-datasets/

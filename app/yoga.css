@@ -1,0 +1,25 @@
+.yoga,.practice{display:grid;gap:18px;min-width:0}
+.flows,.poses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.flows button,.poses>div{background:#191b20;border:1px solid #32333a;border-radius:18px;position:relative}
+.flows button{justify-content:space-between;text-align:left;padding:18px;background:linear-gradient(120deg,#30221d,#1d1b1b)}
+.flows button:nth-child(even){background:linear-gradient(120deg,#192e2b,#181f20)}
+.flows button:hover,.poses>div:hover{border-color:var(--orange)}
+.flows small,.pose small{margin-top:6px}
+.yoga .pose{width:100%;padding:15px 10px;flex-direction:column;gap:0}
+.pose b{text-align:center}
+.yoga .heart{position:absolute;top:5px;right:5px;padding:11px;z-index:1;color:#babac1}
+.yoga .heart[aria-pressed=true]{color:#ff8455}
+.figure{width:80%;max-width:210px;color:#ffab79;margin-bottom:12px}
+.poses>div:nth-child(3n+2) svg.figure{color:#87dac4}
+.poses>div:nth-child(3n) svg.figure{color:#b6b2ff}
+.practice{scroll-margin-top:90px}
+.practice progress{width:100%;height:7px;accent-color:var(--orange)}
+.yfocus{display:grid;grid-template-columns:1fr 1.4fr;align-items:center;gap:20px}
+.yfocus svg{margin:auto;max-width:330px}
+.yfocus li{padding-bottom:9px;line-height:1.5}
+.yfocus ol{padding-left:21px}
+.yoga .wrap button:not(.primary){background:#22242a;padding:10px 13px;border-radius:11px}
+.yoga .wrap button.chosen{color:#ff935f;background:#392719}
+.yoga strong{font-size:2rem;font-variant-numeric:tabular-nums}
+@media(max-width:920px){.flows,.poses{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.yfocus{grid-template-columns:1fr;gap:4px}.yfocus svg{max-width:175px}.flows button{padding:12px}.flows svg{display:none}.yoga b{font-size:.86rem}.yoga small{font-size:.76rem}.yoga .line{flex-wrap:wrap}.yoga .line small{width:100%}.yoga .wrap{gap:6px}.yoga .wrap button{font-size:.8rem}.poses .figure{margin-top:13px}.pose small{overflow-wrap:anywhere;max-width:100%}}

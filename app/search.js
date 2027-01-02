@@ -1,3 +1,4 @@
+import {recipes} from './recipes.js'
 import {foods} from './foods.js'
 const aliases={angoor:'grapes',kela:'banana',aam:'mango',seb:'apple',anda:'egg',aloo:'potato',chawal:'rice',doodh:'milk',gobhi:'cauliflower',pyaaz:'onions',tamatar:'tomatoes',bhindi:'okra',anar:'pomegranates',tarbooz:'watermelon',papita:'papayas',kaju:'cashew',badam:'almonds'}
 import {india} from './india.js'
@@ -15,7 +16,7 @@ function normalize(s){
 }
 export function search(custom,db,q){
  const text=normalize(q),words=text.split(' ')
- const all=[...custom,...foods.slice(101),...india,...foods.slice(0,101),...db]
+ const all=[...custom,...foods.slice(101),...india,...recipes,...foods.slice(0,101),...db]
  if(!text)return all
  const name=f=>{
  if(!cache.has(f))cache.set(f,normalize(f.name))
