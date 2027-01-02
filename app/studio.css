@@ -37,3 +37,4 @@
 main section.hero.zen{background:linear-gradient(90deg,#091414ed,#101a1d66 55%,transparent),radial-gradient(circle at 79% 47%,#ffe5ba 0 46px,#ffb07777 47px,transparent 110px),linear-gradient(160deg,#204144,#997967 68%,#f59660);border-color:#484c45}
 main section.hero.zen:after{content:'';position:absolute;inset:0;background:linear-gradient(140deg,#111d20 10%,#243d3c 80%);clip-path:polygon(0 88%,26% 62%,41% 76%,58% 45%,73% 75%,80% 69%,94% 38%,100% 48%,100% 100%,0 100%);z-index:-1}
 .zen p{margin:0;max-width:62%;font-size:.94rem}
+.access .google:disabled{opacity:.55;cursor:not-allowed}

@@ -24,7 +24,7 @@ export async function store(day,payload){
 export const guestKey='forge.aditya.device'
 export async function googleEnabled(){
  try{
- const r=await fetch(url+'/auth/v1/settings',{headers:{apikey:token},cache:'no-store'})
+ const r=await fetch(url+'/auth/v1/settings',{headers:{apikey:token},cache:'no-store',signal:AbortSignal.timeout(5000)})
  return r.ok&&(await r.json()).external?.google===true
  }catch{return false}
 }
